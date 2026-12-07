@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MELT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#EAF6FF; --panel:#FFFFFF; --panel-border:#BFE3F5; --hairline:#D9EBF5; --gray:#EEF1F4;
+    --text:#0E2A3D; --text-dim:#4C7085; --accent:#1C7FAE; --accent-ink:#FFFFFF;
+    --cube-mid:#8FD6F2; --warn:#C96A1D; --danger:#C23B3B; --success:#1E9C73;
+    --display:"Space Mono", ui-monospace, "Courier New", monospace;
+    --font:"Nunito", ui-rounded, system-ui, sans-serif;
+    --ease:cubic-bezier(.22,.8,.3,1);
+    --bgimg:linear-gradient(135deg,#C9E8F8 0%,#9FD4F0 18%,#7DC0E8 34%,#B4DEF4 50%,#6BB6E2 66%,#9ACFEE 82%,#5AA9D6 100%);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0B1626; --panel:#122236; --panel-border:#1F3B57; --hairline:#1C3450; --gray:#172B42;
+      --text:#EAF6FF; --text-dim:#93B9D1; --accent:#6FCBEF; --accent-ink:#072030;
+      --warn:#F2A65A; --danger:#F2787A; --success:#8FE3C0;
+      --bgimg:linear-gradient(135deg,#0B1626 0%,#10243D 20%,#0D1D33 38%,#16304F 56%,#0E2038 74%,#1A3A5C 100%); }
+  }
+  * { box-sizing:border-box; }
+  html, body { height:100%; margin:0; }
+  body { background:var(--bg) var(--bgimg,none) no-repeat fixed; background-size:cover; color:var(--text); font-family:var(--font); line-height:1.5;
+    padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+    transition:background-color .8s var(--ease), color .8s var(--ease); cursor:var(--cur, auto); }
+  h1,h2,h3 { font-family:var(--display); font-weight:700; margin:0; }
+  button { font-family:var(--font); }
+  button, a, select, label, .pickable, input[type=range] { cursor:var(--cur-hand, pointer); }
+  input[type=text], input[type=email], input[type=number], textarea { cursor:text; }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+  .wrap { max-width:1060px; margin:0 auto; padding:28px 20px 90px; }
+  .topbar { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
+    padding-bottom:20px; border-bottom:2px solid var(--hairline); margin-bottom:28px; transition:border-color .8s var(--ease); }
+  .brand { display:flex; align-items:baseline; gap:14px; cursor:var(--cur-hand,pointer); flex-wrap:wrap; }
+  .logo { font-size:36px; letter-spacing:.04em; display:inline-flex; align-items:flex-end; line-height:1; }
+  .logo svg { height:1.18em; width:auto; margin:0 .02em; color:#2D43B5; overflow:visible; }
+  .brand p { margin:0; color:var(--text-dim); font-size:14px; font-weight:800; font-family:var(--display); }
+  .stats { display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
+  .stat { display:flex; flex-direction:column; align-items:flex-end; min-width:54px; }
+  .stat .num { font-family:var(--display); font-size:20px; font-weight:700; line-height:1.1; }
+  .stat .lbl { font-size:12px; color:var(--text-dim); font-weight:800; }
+  .chip { border:2px solid var(--panel-border); background:var(--panel); color:var(--text); padding:8px 14px;
+    border-radius:999px; font-size:13.5px; font-weight:800; transition:all .45s var(--ease); }
+  .chip:hover { border-color:var(--accent); transform:translateY(-2px); box-shadow:0 6px 16px rgba(28,127,174,.18); }
+  .chip.acct { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+
+  .view-in { animation:viewIn .75s var(--ease) both; }
+  @keyframes viewIn { from { opacity:0; transform:translateY(18px) scale(.985); } to { opacity:1; transform:none; } }
+
+  .grid { display:grid; grid-template-columns:1.3fr 1fr; gap:28px; align-items:start; }
+  @media (max-width:760px) { .grid { grid-template-columns:1fr; } }
+  .panel { background:var(--panel); border:2px solid var(--panel-border); border-radius:26px; padding:26px;
+    transition:background-color .8s var(--ease), border-color .8s var(--ease); }
+  .panel h2 { font-size:19px; margin:0 0 6px; }
+  .lead { color:var(--text-dim); font-size:14.5px; font-weight:600; margin:0 0 18px; }
+  .field { margin-bottom:16px; }
+  .field label { display:block; font-size:13px; color:var(--text-dim); font-weight:800; margin-bottom:6px; }
+  .field input, .field textarea, .modal input[type=text], .modal input[type=email] {
+    width:100%; background:var(--gray); border:2px solid transparent; border-radius:14px; color:var(--text);
+    padding:11px 14px; font-size:15px; font-family:var(--font); font-weight:600; transition:all .4s var(--ease); }
+  .field input:focus, .field textarea:focus, .modal input:focus { border-color:var(--accent); outline:none; background:var(--panel); }
+  .field textarea { min-height:140px; resize:vertical; line-height:1.5; }
+  .dropzone.drag-over textarea { border-color:var(--accent); background:rgba(143,214,242,.2); }
+  .hint { font-size:12.5px; color:var(--text-dim); margin-top:6px; font-weight:600; }
+
+  .btn { border:2px solid var(--accent); background:var(--accent); color:var(--accent-ink); padding:12px 24px;
+    border-radius:999px; font-size:15px; font-weight:900; transition:transform .5s var(--ease), box-shadow .5s var(--ease), opacity .4s var(--ease); }
+  .btn:hover { transform:translateY(-3px); box-shadow:0 10px 22px rgba(28,127,174,.25); }
+  .btn:active { transform:translateY(1px) scale(.98); transition-duration:.15s; }
+  .btn:disabled { opacity:.45; cursor:not-allowed; transform:none; box-shadow:none; }
+  .btn.ghost { background:transparent; color:var(--text); border-color:var(--panel-border); }
+  .btn.danger { background:transparent; border-color:var(--danger); color:var(--danger); }
+  .btn.small { padding:8px 16px; font-size:13px; }
+  .btn.big { padding:15px 32px; font-size:16px; }
+  .linkish { background:none; border:none; color:var(--accent); font-weight:800; font-size:13px; padding:0; text-decoration:underline; }
+
+  .preview-panel { text-align:center; }
+  .preview-panel svg.pv { width:230px; height:190px; margin:0 auto 6px; display:block; animation:floaty 5s ease-in-out infinite; }
+  @keyframes floaty { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-8px); } }
+  .steps { list-style:none; margin:14px 0 0; padding:0; text-align:left; }
+  .steps li { display:flex; gap:12px; align-items:flex-start; padding:10px 0; border-top:2px solid var(--hairline); font-size:14.5px; font-weight:800; }
+  .steps .n { flex:none; width:26px; height:26px; border-radius:50%; background:var(--cube-mid); color:#0E2A3D;
+    display:flex; align-items:center; justify-content:center; font-family:var(--display); font-weight:700; font-size:13px; }
+  .steps small { display:block; color:var(--text-dim); font-weight:600; font-size:13px; }
+</style>
+<style>
+  .session { display:none; flex-direction:column; align-items:center; text-align:center; padding:4px 0 20px; }
+  .session.active { display:flex; }
+  .session-task p { font-size:13px; color:var(--text-dim); font-weight:800; margin:0; text-transform:uppercase; letter-spacing:.08em; font-family:var(--display); }
+  .session-task h2 { font-size:24px; margin:2px 0 0; max-width:640px; overflow-wrap:anywhere; }
+  .readybox { margin:14px 0 0; }
+  .est-label { font-size:12px; font-weight:800; color:var(--text-dim); text-transform:uppercase; letter-spacing:.08em; font-family:var(--display); }
+  .timeedit { display:flex; align-items:baseline; justify-content:center; gap:8px; margin-top:6px; }
+  .timeedit input { width:96px; background:var(--gray); border:2px solid transparent; border-radius:16px; color:var(--text);
+    font-size:40px; font-weight:700; padding:2px 6px; font-family:var(--display); text-align:center; transition:all .4s var(--ease); }
+  .timeedit input:focus { border-color:var(--accent); outline:none; background:var(--panel); }
+  .timeedit span { color:var(--text-dim); font-size:15px; font-weight:800; margin-right:8px; }
+  .reason { font-size:13.5px; color:var(--text-dim); font-weight:700; margin:8px 0 0; max-width:440px; }
+  .timer { font-family:var(--display); font-size:62px; font-weight:700; letter-spacing:.02em; line-height:1.1; margin:14px 0 0; font-variant-numeric:tabular-nums; transition:color .5s var(--ease); }
+  .timer.away { color:var(--danger); }
+  .stage-row { display:flex; align-items:flex-end; justify-content:center; gap:10px; flex-wrap:wrap; }
+  .stage { position:relative; width:340px; max-width:90vw; height:310px; margin:2px 0; transition:filter .6s var(--ease); }
+  .stage.fast { filter:drop-shadow(0 0 16px rgba(194,59,59,.45)); }
+  .stage.shake { animation:shake .55s ease; }
+  @keyframes shake { 0%,100% { transform:translateX(0); } 20% { transform:translateX(-7px) rotate(-1deg); }
+    40% { transform:translateX(6px) rotate(1deg); } 60% { transform:translateX(-4px); } 80% { transform:translateX(3px); } }
+  .drip { opacity:0; fill:var(--cube-mid); }
+  .drip.on { opacity:1; animation:drip 2.4s ease-in infinite; }
+  .stage.fast .drip.on { animation-duration:.9s; }
+  #drip2 { animation-delay:.8s !important; } #drip3 { animation-delay:1.6s !important; }
+  @keyframes drip { 0% { transform:translateY(0); opacity:0; } 10% { opacity:.9; } 90% { opacity:.5; } 100% { transform:translateY(60px); opacity:0; } }
+  .count { position:absolute; inset:0; display:none; align-items:center; justify-content:center; font-family:var(--display);
+    font-size:110px; font-weight:700; color:var(--accent); text-shadow:0 4px 24px rgba(0,0,0,.18); pointer-events:none; }
+  .count.show { display:flex; } .count span { animation:pop .8s var(--ease) both; }
+  @keyframes pop { from { transform:scale(.4); opacity:0; } 40% { opacity:1; } to { transform:scale(1.1); opacity:.9; } }
+  .partner { width:170px; text-align:center; }
+  .partner svg { width:170px; height:150px; display:block; }
+  .partner .pn { font-weight:900; font-size:14px; } .partner .ps { font-size:12px; font-weight:800; color:var(--text-dim); }
+  .partner .ps.bad { color:var(--danger); }
+  .progress-wrap { width:min(420px,90vw); margin:6px 0 8px; }
+  .bar { height:14px; border-radius:999px; background:var(--gray); overflow:hidden; border:2px solid var(--panel-border); }
+  .bar i { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--cube-mid),var(--accent)); border-radius:999px; transition:width .5s linear; }
+  .progress-label { font-size:14px; color:var(--text-dim); font-weight:800; margin:8px 0 0; }
+  .away-note { min-height:22px; font-size:14px; font-weight:800; color:var(--danger); margin:6px 0 12px; }
+  .session-actions { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin-top:10px; }
+
+  .results { display:none; justify-content:center; } .results.active { display:flex; }
+  .results .panel { max-width:540px; width:100%; text-align:center; padding:32px 28px; }
+  .results svg.res { width:200px; height:170px; display:block; margin:0 auto 4px; }
+  .results h2 { font-size:28px; margin-bottom:8px; }
+  .msg { font-size:16px; font-weight:700; color:var(--text-dim); margin:0 0 20px; }
+  .res-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:18px; }
+  .res-cell { background:var(--gray); border-radius:16px; padding:14px 6px; transition:background-color .8s var(--ease); }
+  .res-cell .v { font-family:var(--display); font-size:21px; font-weight:700; line-height:1.2; }
+  .res-cell .l { font-size:12px; font-weight:800; color:var(--text-dim); }
+  .res-task { font-size:12px; font-weight:800; color:var(--text-dim); text-transform:uppercase; letter-spacing:.08em; margin-bottom:4px; overflow-wrap:anywhere; }
+  .badge { display:inline-block; padding:5px 14px; border-radius:999px; font-size:13px; font-weight:900; margin-bottom:12px; }
+  .badge.won { background:rgba(30,156,115,.15); color:var(--success); } .badge.lost { background:rgba(194,59,59,.13); color:var(--danger); }
+  .reward { border:2px dashed var(--panel-border); border-radius:20px; padding:16px; margin-bottom:22px; display:none; }
+  .reward.show { display:block; animation:viewIn .9s var(--ease) .3s both; }
+  .reward .big { font-family:var(--display); font-size:30px; font-weight:700; }
+  .reward .sub { font-size:14px; font-weight:700; color:var(--text-dim); margin:2px 0 10px; }
+  .seedline { display:flex; align-items:center; justify-content:center; gap:10px; font-weight:800; font-size:14px; margin-bottom:10px; }
+  .seedline .em { font-size:34px; }
+</style>
+<style>
+  .overlay { position:fixed; inset:0; background:rgba(8,26,40,.5); backdrop-filter:blur(5px); display:flex; align-items:center;
+    justify-content:center; padding:18px; z-index:30; opacity:0; visibility:hidden; transition:opacity .5s var(--ease), visibility .5s; }
+  .overlay.show { opacity:1; visibility:visible; }
+  .modal { background:var(--panel); border:2px solid var(--panel-border); border-radius:28px; width:100%; max-width:520px; max-height:88vh;
+    overflow:auto; padding:26px; transform:translateY(22px) scale(.96); transition:transform .6s var(--ease), background-color .8s var(--ease); }
+  .overlay.show .modal { transform:none; }
+  .modal.wide { max-width:760px; }
+  .modal h3 { font-size:21px; margin-bottom:4px; }
+  .modal .sub { color:var(--text-dim); font-size:14px; font-weight:600; margin:0 0 16px; }
+  .mhead { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+  .xbtn { border:none; background:var(--gray); color:var(--text); width:34px; height:34px; border-radius:50%; font-size:16px; font-weight:900; flex:none; transition:transform .4s var(--ease); }
+  .xbtn:hover { transform:rotate(90deg); }
+  .center { text-align:center; } .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .authbtn { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; padding:13px; border-radius:999px;
+    border:2px solid var(--panel-border); background:var(--panel); color:var(--text); font-weight:900; font-size:15px; margin-bottom:10px; transition:all .45s var(--ease); }
+  .authbtn:hover { border-color:var(--accent); transform:translateY(-2px); }
+  .authbtn.apple { background:#111; color:#fff; border-color:#111; }
+  .authbtn svg { width:20px; height:20px; }
+  .fine { font-size:12px; color:var(--text-dim); font-weight:600; margin-top:12px; }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0 16px; }
+  .tab { border:2px solid var(--panel-border); background:transparent; color:var(--text); padding:7px 14px; border-radius:999px; font-weight:800; font-size:13px; transition:all .4s var(--ease); }
+  .tab.on { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+  .items { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:12px; }
+  .item { border:2px solid var(--panel-border); border-radius:18px; padding:8px 6px 10px; text-align:center; background:var(--panel);
+    transition:all .45s var(--ease); font-family:var(--font); color:var(--text); }
+  .item:hover { transform:translateY(-3px); border-color:var(--accent); }
+  .item.sel { border-color:var(--accent); box-shadow:0 0 0 3px rgba(28,127,174,.25); }
+  .item svg { width:100%; height:78px; display:block; }
+  .item .nm { font-size:12.5px; font-weight:900; margin-top:2px; } .item .pr { font-size:11.5px; font-weight:800; color:var(--text-dim); }
+  .swatch { height:62px; border-radius:12px; margin-bottom:6px; border:2px solid var(--panel-border); display:flex; align-items:center; justify-content:center; gap:4px; }
+  .swatch i { width:16px; height:16px; border-radius:50%; display:block; }
+  .pots { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:14px; margin-top:12px; }
+  .pot { border:2px solid var(--panel-border); border-radius:20px; padding:12px 8px; text-align:center; background:var(--gray); transition:background-color .8s var(--ease); }
+  .pot .stagebox { height:70px; display:flex; align-items:flex-end; justify-content:center; font-size:46px; line-height:1; transition:all .6s var(--ease); }
+  .potbase { width:64px; height:34px; margin:0 auto 6px; background:#C8794F; border-radius:6px 6px 18px 18px; position:relative; }
+  .potbase::before { content:""; position:absolute; left:-6px; right:-6px; top:-6px; height:12px; background:#DA8A5E; border-radius:6px; }
+  .pot .pn { font-size:13px; font-weight:900; } .pot .ps { font-size:11.5px; font-weight:800; color:var(--text-dim); margin-bottom:6px; }
+  .seedchips { display:flex; gap:6px; flex-wrap:wrap; font-size:22px; }
+  .frow { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-top:2px solid var(--hairline); flex-wrap:wrap; }
+  .frow .who { display:flex; align-items:center; gap:10px; font-weight:900; }
+  .av { width:34px; height:34px; border-radius:50%; background:var(--cube-mid); color:#0E2A3D; font-weight:900; display:flex; align-items:center; justify-content:center; font-family:var(--display); flex:none; }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--panel-border); display:inline-block; } .dot.on { background:var(--success); }
+  .mini-garden { font-size:24px; width:100%; padding-left:44px; }
+  .section { margin-top:20px; } .section h4 { margin:0 0 6px; font-family:var(--display); font-size:14px; }
+  .toast { position:fixed; bottom:calc(24px + env(safe-area-inset-bottom,0px)); left:50%; transform:translateX(-50%) translateY(14px);
+    background:var(--text); color:var(--bg); padding:12px 22px; border-radius:999px; font-size:14px; font-weight:800;
+    opacity:0; transition:opacity .5s var(--ease), transform .5s var(--ease); pointer-events:none; z-index:60; max-width:90vw; text-align:center; }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  .invite { position:fixed; top:14px; left:50%; transform:translate(-50%,-140%); z-index:55; background:var(--panel); border:2px solid var(--accent);
+    border-radius:22px; padding:12px 18px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; justify-content:center; transition:transform .7s var(--ease); max-width:92vw; font-weight:800; }
+  .invite.show { transform:translate(-50%,0); }
+  .confetti-piece { position:fixed; top:-10px; width:9px; height:9px; z-index:58; animation:fall linear forwards; }
+  @keyframes fall { to { transform:translateY(110vh) rotate(420deg); opacity:.2; } }
+</style>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand" id="brand" title="Home">
+      <h1 class="logo" aria-label="MELT"><span>ME</span><span style="color:var(--accent)">L</span><span style="margin-left:-.1em">T</span></h1>
+      <p>Don't let it melt.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><span class="num" id="statDrops">0</span><span class="lbl">drops</span></div>
+      <div class="stat"><span class="num" id="statStreak">0</span><span class="lbl">win streak</span></div>
+      <div class="stat"><span class="num" id="statFocus">0m</span><span class="lbl">focused</span></div>
+      <button class="chip" id="wardrobeBtn">Wardrobe</button>
+      <button class="chip" id="gardenBtn">Garden</button>
+      <button class="chip" id="friendsBtn">Friends</button>
+      <button class="chip acct" id="acctBtn">Join</button>
+    </div>
+  </div>
+
+  <!-- HOME -->
+  <div class="grid" id="homeView">
+    <div class="panel">
+      <h2>What are you working on?</h2>
+      <p class="lead">Paste your assignment and we'll work out how long it should take.</p>
+      <div class="field">
+        <label for="fTitle">Assignment name</label>
+        <input type="text" id="fTitle" placeholder="e.g. History reading response" maxlength="80">
+      </div>
+      <div class="field dropzone" id="dropZone">
+        <label for="fDesc">Paste or drop the assignment</label>
+        <textarea id="fDesc" placeholder="Paste the assignment text here: how many pages, problems or words, whether you need to research, how hard it is..."></textarea>
+        <div class="hint">You can also drop a .txt file here.</div>
+      </div>
+      <button class="btn big" id="generateBtn">Generate study time</button>
+      <button class="linkish" id="demoBtn" style="margin-left:14px;">20-second demo</button>
+    </div>
+    <div class="panel preview-panel">
+      <svg class="pv" id="homeCube" viewBox="0 40 300 240" aria-hidden="true"></svg>
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li><span class="n">1</span><span>Paste your assignment<small>We estimate how long it should take.</small></span></li>
+        <li><span class="n">2</span><span>The time becomes a block of ice<small>It melts as you work. Leave the tab and it melts faster.</small></span></li>
+        <li><span class="n">3</span><span>Finish before it's a puddle<small>Win water drops, grow plants, dress up your ice.</small></span></li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- STUDY -->
+  <div class="session" id="sessionView">
+    <div class="session-task"><p id="kicker">Ready</p><h2 id="sessionTitle"></h2></div>
+    <div class="readybox" id="readyBox">
+      <div class="est-label" id="estSource">We estimate</div>
+      <div class="timeedit">
+        <input type="number" id="eMin" min="0" max="240" aria-label="Minutes"><span>min</span>
+        <input type="number" id="eSec" min="0" max="59" aria-label="Seconds"><span>sec</span>
+      </div>
+      <p class="reason" id="estReason"></p>
+    </div>
+    <div class="timer" id="timerText" style="display:none" aria-hidden="true">00:00</div>
+    <span id="srTimer" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);"></span>
+    <div class="stage-row">
+      <div class="stage" id="stage">
+        <svg viewBox="0 40 300 280" width="100%" height="100%" aria-hidden="true">
+          <circle class="drip" id="drip1" cx="125" cy="210" r="3.5"></circle>
+          <circle class="drip" id="drip2" cx="150" cy="215" r="3.5"></circle>
+          <circle class="drip" id="drip3" cx="175" cy="210" r="3.5"></circle>
+          <g id="cubeLive"></g>
+        </svg>
+        <div class="count" id="countdown"></div>
+      </div>
+      <div class="partner" id="partnerBox" style="display:none"></div>
+    </div>
+    <div class="progress-wrap" id="progressWrap" style="display:none">
+      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="barWrap"><i id="barFill"></i></div>
+      <p class="progress-label" id="progressLabel">0% melted</p>
+    </div>
+    <div class="away-note" id="awayNote"></div>
+    <div class="session-actions" id="readyActions">
+      <button class="btn ghost" id="backBtn">Back</button>
+      <button class="btn big" id="startBtn">Start melting</button>
+    </div>
+    <div class="session-actions" id="activeActions" style="display:none">
+      <button class="btn ghost" id="pauseBtn">Pause</button>
+      <button class="btn" id="finishBtn">I've finished</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="results" id="resultsView">
+    <div class="panel">
+      <svg class="res" id="resIce" viewBox="0 40 300 240" aria-hidden="true"></svg>
+      <span class="badge won" id="resBadge">Ice saved</span>
+      <div class="res-task" id="resTask"></div>
+      <h2 id="resTitle">You beat the melt!</h2>
+      <p class="msg" id="resMsg"></p>
+      <div class="res-grid">
+        <div class="res-cell"><div class="v" id="resTotal">0:00</div><div class="l">study time</div></div>
+        <div class="res-cell"><div class="v" id="resLeft">0%</div><div class="l">ice left</div></div>
+        <div class="res-cell"><div class="v" id="resAway">0</div><div class="l">times distracted</div></div>
+      </div>
+      <div class="reward" id="rewardBox">
+        <div class="big" id="resDrops">+0 drops</div>
+        <div class="sub" id="resDropsNote"></div>
+        <div class="seedline" id="seedLine"><span class="em" id="seedEm"></span><span id="seedTxt"></span></div>
+        <button class="btn small" id="plantBtn">Plant it in the garden</button>
+      </div>
+      <button class="btn big" id="newBtn">Start a new session</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAUSE -->
+<div class="overlay" id="pauseOverlay"><div class="modal center" style="max-width:400px">
+  <h3>Paused</h3><p class="sub">The ice is on hold. Leaving the tab won't cost you anything while paused.</p>
+  <div class="row" style="justify-content:center"><button class="btn danger small" id="quitBtn">Give up</button><button class="btn" id="resumeBtn">Resume</button></div>
+</div></div>
+
+<!-- JOIN -->
+<div class="overlay" id="joinOverlay"><div class="modal center" style="max-width:420px">
+  <div id="joinStep1">
+    <h3>Join MELT</h3>
+    <p class="sub">Save your drops and garden, add friends and study together.</p>
+    <button class="authbtn" data-prov="Google"><svg viewBox="0 0 24 24"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.4-1.7 4.1-5.5 4.1a6.2 6.2 0 010-12.4c2 0 3.2.8 3.9 1.5l2.7-2.6A10 10 0 0012 2a10 10 0 100 20c5.8 0 9.6-4 9.6-9.7 0-.7-.1-1.2-.2-1.7z"/></svg>Continue with Google</button>
+    <button class="authbtn apple" data-prov="Apple"><svg viewBox="0 0 24 24" fill="#fff"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.8-3-.8c-1.5 0-3 .9-3.800 2.300-1.600 2.800-.4 6.900 1.200 9.100.8 1.100 1.700 2.300 2.900 2.300 1.200 0 1.600-.7 3-.7s1.800.7 3 .7c1.300 0 2.100-1.100 2.800-2.200.9-1.300 1.300-2.500 1.300-2.600-.1 0-2.500-1-2.500-3.700zM14.200 5.800c.6-.8 1.100-1.800.9-2.800-.9 0-2 .6-2.600 1.400-.6.700-1.100 1.800-.9 2.700 1 .1 2-.5 2.600-1.300z"/></svg>Continue with Apple</button>
+    <button class="authbtn" data-prov="Email">Continue with email</button>
+    <button class="linkish" id="guestBtn">Just try it as a guest</button>
+    <p class="fine">Demo sign-in: no password needed and no real Google or Apple account is used. We keep only a name and a scrambled ID, never your email.</p>
+  </div>
+  <div id="joinStep2" style="display:none">
+    <h3 id="joinTitle">Join with email</h3>
+    <p class="sub">Friends find you by this email.</p>
+    <div class="field" style="text-align:left"><label for="jEmail">Email</label><input type="email" id="jEmail" placeholder="you@gmail.com"></div>
+    <div class="field" style="text-align:left"><label for="jName">Display name</label><input type="text" id="jName" placeholder="What should friends call you?" maxlength="24"></div>
+    <div class="row" style="justify-content:center"><button class="btn ghost small" id="joinBack">Back</button><button class="btn" id="joinGo">Join</button></div>
+    <p class="fine" id="joinErr" style="color:var(--danger)"></p>
+  </div>
+</div></div>
+
+<!-- PRO -->
+<div class="overlay" id="proOverlay"><div class="modal center" style="max-width:420px">
+  <h3>MELT Pro</h3>
+  <p class="sub">Free accounts can add up to 5 friends. You have <b id="proCount"></b>. Upgrade to Pro for unlimited friends.</p>
+  <div class="row" style="justify-content:center"><button class="btn ghost small" id="proNo">Not now</button><button class="btn" id="proYes">Get Pro</button></div>
+  <p class="fine">Demo: no payment is taken yet. This button just switches Pro on.</p>
+</div></div>
+
+<!-- WARDROBE -->
+<div class="overlay" id="wardrobeModal"><div class="modal wide">
+  <div class="mhead"><div><h3>Wardrobe</h3><p class="sub">Spend water drops on new looks for your ice. <b id="wdDrops"></b></p></div><button class="xbtn" data-close aria-label="Close">×</button></div>
+  <div class="tabs" id="wdTabs"></div>
+  <div class="items" id="wdItems"></div>
+</div></div>
+
+<!-- GARDEN -->
+<div class="overlay" id="gardenModal"><div class="modal wide">
+  <div class="mhead"><div><h3>Garden</h3><p class="sub">Melted ice becomes water drops. Plant your seeds and water them (5 drops) to grow them. Water within 2 days or they wither. <b id="gdDrops"></b></p></div><button class="xbtn" data-close aria-label="Close">×</button></div>
+  <div class="row" style="justify-content:space-between;background:var(--gray);border-radius:16px;padding:10px 14px;margin-bottom:14px"><span class="fine" id="holidayTxt" style="margin:0"></span><button class="btn small ghost" id="holidayBtn">Start holiday mode</button></div>
+  <div class="section" style="margin-top:0"><h4>Seeds</h4><div class="seedchips" id="seedChips"></div></div>
+  <div class="pots" id="potGrid"></div>
+  <div class="section" id="giftPick" style="display:none"><h4>Gift this plant to a friend</h4><div id="giftList"></div></div>
+  <p class="fine">Fully grown plants never wither, give +5% drops each (up to +50%), and you can gift them to friends.</p>
+</div></div>
+
+<!-- FRIENDS -->
+<div class="overlay" id="friendsModal"><div class="modal wide">
+  <div class="mhead"><div><h3>Friends</h3><p class="sub" id="acctLine"></p></div><button class="xbtn" data-close aria-label="Close">×</button></div>
+  <div class="section" style="margin-top:0"><h4>Add a friend by email</h4>
+    <div class="row"><input type="email" id="fEmail" placeholder="friend@gmail.com" style="flex:1;min-width:180px"><button class="btn small" id="addFriendBtn">Add</button></div>
+    <p class="fine" id="friendCap">They need to have joined MELT and add you back to study together or swap gifts.</p>
+  </div>
+  <div class="section" id="inboxSec" style="display:none"><h4>Gifts for you</h4><div id="inbox"></div></div>
+  <div class="section"><h4>Your friends</h4><div id="friendList"></div></div>
+  <div class="section" id="duoSec" style="display:none"><h4>Studying together</h4><p class="sub" id="duoTxt"></p><button class="btn ghost small" id="duoLeave">Leave</button></div>
+  <div class="section"><button class="btn ghost small" id="signOutBtn">Sign out</button></div>
+</div></div>
+
+<canvas id="snow" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:25"></canvas>
+<div class="invite" id="inviteBar"><span id="inviteTxt"></span><button class="btn small" id="inviteYes">Join</button><button class="btn ghost small" id="inviteNo">Not now</button></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+"use strict";
+function $(id){ return document.getElementById(id); }
+function clamp(n,lo,hi){ return Math.max(lo,Math.min(hi,n)); }
+function lerp(a,b,t){ return a+(b-a)*t; }
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function esc(s){ return String(s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function byId(list,id){ for(var i=0;i<list.length;i++) if(list[i].id===id) return list[i]; return list[0]; }
+var sampleCap=null, dbCap=null, roomCap=null;
+(async function(){
+  try{ sampleCap=await window.claude.use("sample"); }catch(e){}
+  try{ dbCap=await window.claude.use("db"); }catch(e){}
+  try{ roomCap=await window.claude.use("room"); }catch(e){}
+  if(P && P.acctReady) afterCaps();
+})();
+
+/* ================= CATALOGS ================= */
+var ICE=[
+ {id:"clear",name:"Clear",price:0,mid:"#8FD6F2",deep:"#2B6E9E",light:"#FFFFFF"},
+ {id:"frost",name:"Frosted",price:0,mid:"#DCEEF8",deep:"#7FA5BD",light:"#FFFFFF"},
+ {id:"arctic",name:"Arctic",price:0,mid:"#4FB3E8",deep:"#1B5E8C",light:"#E6F6FF"},
+ {id:"straw",name:"Strawberry",price:25,mid:"#FFB3C7",deep:"#C2456E",light:"#FFF0F5"},
+ {id:"mint",name:"Mint",price:25,mid:"#A8F0D0",deep:"#2E8F6B",light:"#EFFFF8"},
+ {id:"lav",name:"Lavender",price:30,mid:"#CDB8FF",deep:"#6B4FC2",light:"#F4EEFF"},
+ {id:"lemon",name:"Lemon",price:30,mid:"#FFF0A0",deep:"#C9A21A",light:"#FFFBE0"},
+ {id:"sunset",name:"Sunset",price:35,mid:"#FFC48A",deep:"#D1561F",light:"#FFF1E2"},
+ {id:"neon",name:"Neon",price:40,mid:"#7CFFB2",deep:"#10A55A",light:"#E8FFF2"},
+ {id:"midnight",name:"Midnight",price:45,mid:"#5A7BD8",deep:"#16215A",light:"#C9D6FF"},
+ {id:"rose",name:"Rose gold",price:50,mid:"#F4C2B8",deep:"#B0675A",light:"#FFF1EE"},
+ {id:"glacier",name:"Glacier",price:50,mid:"#5FE0D6",deep:"#13817A",light:"#E0FFFB"}
+];
+var ACC=[
+ {id:"none",name:"Nothing",price:0,top:"",face:""},
+ {id:"shades",name:"Shades",price:15,top:"",face:'<rect x="-37" y="-15" width="31" height="19" rx="7" fill="#0E2A3D"/><rect x="6" y="-15" width="31" height="19" rx="7" fill="#0E2A3D"/><rect x="-8" y="-10" width="16" height="3.5" fill="#0E2A3D"/>'},
+ {id:"glasses",name:"Glasses",price:15,top:"",face:'<circle cx="-22" cy="-4" r="14" fill="none" stroke="#0E2A3D" stroke-width="3"/><circle cx="22" cy="-4" r="14" fill="none" stroke="#0E2A3D" stroke-width="3"/><path d="M-8,-4 H8" stroke="#0E2A3D" stroke-width="3"/>'},
+ {id:"beanie",name:"Beanie",price:20,top:'<path d="M-52,6 Q-50,-40 0,-42 Q50,-40 52,6Z" fill="#E4572E"/><rect x="-54" y="-4" width="108" height="14" rx="7" fill="#B8381A"/><circle cx="0" cy="-47" r="8" fill="#fff"/>',face:""},
+ {id:"bow",name:"Bow tie",price:20,top:"",face:'<path d="M0,52 L-19,41 L-19,63Z M0,52 L19,41 L19,63Z" fill="#C23B3B"/><circle cx="0" cy="52" r="5.500" fill="#8E2222"/>'},
+ {id:"crown",name:"Crown",price:40,top:'<path d="M-32,3 L-36,-30 L-17,-14 L0,-38 L17,-14 L36,-30 L32,3Z" fill="#FFC83D" stroke="#B88A00" stroke-width="2.500"/>',face:""},
+ {id:"party",name:"Party hat",price:25,top:'<path d="M-26,4 L0,-58 L26,4Z" fill="#B06CFF"/><circle cx="0" cy="-60" r="6.500" fill="#FFD84D"/><circle cx="-6" cy="-14" r="3" fill="#FFD84D"/><circle cx="7" cy="-30" r="3" fill="#7CFFB2"/>',face:""},
+ {id:"cat",name:"Cat ears",price:30,top:'<path d="M-54,8 L-50,-32 L-20,-4Z" fill="#FFB3C7" stroke="#C2456E" stroke-width="3"/><path d="M54,8 L50,-32 L20,-4Z" fill="#FFB3C7" stroke="#C2456E" stroke-width="3"/>',face:""},
+ {id:"halo",name:"Halo",price:35,top:'<ellipse cx="0" cy="-24" rx="32" ry="9" fill="none" stroke="#FFD84D" stroke-width="6"/>',face:""},
+ {id:"band",name:"Headband",price:15,top:'<rect x="-69" y="6" width="138" height="13" fill="#FF5C8A"/>',face:""},
+ {id:"flower",name:"Flower",price:20,top:'<g transform="translate(38,-4)"><circle cx="-8" r="7" fill="#FF8FB1"/><circle cx="8" r="7" fill="#FF8FB1"/><circle cy="-8" r="7" fill="#FF8FB1"/><circle cy="8" r="7" fill="#FF8FB1"/><circle r="5" fill="#FFD84D"/></g>',face:""},
+ {id:"tophat",name:"Top hat",price:45,top:'<rect x="-42" y="-6" width="84" height="9" rx="3" fill="#1B1B1F"/><rect x="-27" y="-50" width="54" height="46" rx="4" fill="#1B1B1F"/><rect x="-27" y="-15" width="54" height="9" fill="#C23B3B"/>',face:""},
+ {id:"scarf",name:"Scarf",price:25,top:"",face:'<rect x="-64" y="44" width="128" height="15" rx="7" fill="#E4572E"/><rect x="28" y="52" width="15" height="30" rx="6" fill="#E4572E"/>'}
+];
+function dotEyes(r,g){ r=r||7; return '<circle cx="-22" cy="-4" r="'+r+'" fill="#0E2A3D"/><circle cx="22" cy="-4" r="'+r+'" fill="#0E2A3D"/>'+(g===false?'':'<circle cx="-19.500" cy="-6.500" r="2.400" fill="#fff"/><circle cx="24.500" cy="-6.500" r="2.400" fill="#fff"/>'); }
+var CHEEK='<ellipse cx="-36" cy="14" rx="9" ry="5.500" fill="#FF9DB0" opacity=".55"/><ellipse cx="36" cy="14" rx="9" ry="5.500" fill="#FF9DB0" opacity=".55"/>';
+function stroke(d,w,fill){ return '<path d="'+d+'" stroke="#0E2A3D" stroke-width="'+(w||4.5)+'" fill="'+(fill||"none")+'" stroke-linecap="round" stroke-linejoin="round"/>'; }
+var HEART='M0,5 C-11,-3 -9,-12 0,-8 C9,-12 11,-3 0,5Z';
+var FACES=[
+ {id:"smile",name:"Happy",price:0,eyes:dotEyes(),mouth:stroke("M-14,14 Q0,28 14,14"),extra:CHEEK},
+ {id:"sleepy",name:"Sleepy",price:0,eyes:stroke("M-30,-5 Q-22,3 -14,-5",4)+stroke("M14,-5 Q22,3 30,-5",4),mouth:stroke("M-6,19 Q0,23 6,19",4),extra:CHEEK},
+ {id:"joy",name:"Joyful",price:10,eyes:stroke("M-30,0 Q-22,-10 -14,0",4.5)+stroke("M14,0 Q22,-10 30,0",4.5),mouth:stroke("M-14,12 Q0,32 14,12Z",4,"#0E2A3D"),extra:CHEEK},
+ {id:"wink",name:"Wink",price:10,eyes:'<circle cx="-22" cy="-4" r="7" fill="#0E2A3D"/><circle cx="-19.500" cy="-6.500" r="2.400" fill="#fff"/>'+stroke("M14,-3 Q22,-11 30,-3",4.5),mouth:stroke("M-14,14 Q0,28 14,14"),extra:CHEEK},
+ {id:"sparkle",name:"Sparkle",price:15,eyes:dotEyes(9)+'<circle cx="-25" cy="-8" r="3" fill="#fff"/><circle cx="19" cy="-8" r="3" fill="#fff"/>',mouth:stroke("M-12,15 Q0,26 12,15"),extra:CHEEK},
+ {id:"kawaii",name:"Kawaii",price:15,eyes:'<circle cx="-30" cy="0" r="5" fill="#0E2A3D"/><circle cx="30" cy="0" r="5" fill="#0E2A3D"/>',mouth:stroke("M-8,14 Q-4,21 0,14 Q4,21 8,14",3.500),extra:'<ellipse cx="-40" cy="12" rx="10" ry="6" fill="#FF9DB0" opacity=".7"/><ellipse cx="40" cy="12" rx="10" ry="6" fill="#FF9DB0" opacity=".7"/>'},
+ {id:"oh",name:"Surprised",price:10,eyes:dotEyes(8),mouth:'<ellipse cx="0" cy="18" rx="6" ry="8" fill="#0E2A3D"/>',extra:CHEEK},
+ {id:"grump",name:"Grumpy",price:15,eyes:dotEyes(6,false)+stroke("M-32,-14 L-14,-9",4)+stroke("M32,-14 L14,-9",4),mouth:stroke("M-12,22 Q0,12 12,22"),extra:""},
+ {id:"robot",name:"Robot",price:25,eyes:'<rect x="-30" y="-12" width="16" height="16" rx="3" fill="#0E2A3D"/><rect x="14" y="-12" width="16" height="16" rx="3" fill="#0E2A3D"/>',mouth:stroke("M-14,16 H14 M-7,12 V20 M0,12 V20 M7,12 V20",3),extra:""},
+ {id:"cat",name:"Kitty",price:20,eyes:dotEyes(),mouth:stroke("M-9,14 Q-4.500,21 0,14 Q4.500,21 9,14",3.500),extra:stroke("M-52,6 L-30,10 M-52,16 L-30,14 M52,6 L30,10 M52,16 L30,14",2.500)+CHEEK},
+ {id:"heart",name:"Heart eyes",price:30,eyes:'<g transform="translate(-22 -4) scale(1.500)" fill="#E0457B"><path d="'+HEART+'"/></g><g transform="translate(22 -4) scale(1.500)" fill="#E0457B"><path d="'+HEART+'"/></g>',mouth:stroke("M-12,15 Q0,28 12,15"),extra:CHEEK},
+ {id:"dot",name:"Minimal",price:0,eyes:dotEyes(4,false),mouth:stroke("M-6,16 H6",3.500),extra:""}
+];
+var THEMES=[
+ {id:"ice",name:"Ice",price:0,v:null,sw:["#EAF6FF","#1C7FAE"]},
+ {id:"snow",name:"Snow",price:0,v:["#F7F9FB","#FFFFFF","#D8E0E8","#EEF1F4","#1B2733","#637587","#3C7CB5","#FFFFFF"]},
+ {id:"midnight",name:"Midnight",price:0,v:["#0A1020","#121A30","#243256","#18223F","#EAF0FF","#8FA3CF","#6FA8FF","#06101F"]},
+ {id:"mint",name:"Mint",price:20,v:["#E8F8F1","#FFFFFF","#B5E5D0","#EAF5F0","#0F3A2C","#4F7F6E","#1F9C74","#FFFFFF"]},
+ {id:"blush",name:"Blush",price:20,v:["#FFEFF3","#FFFFFF","#F7C6D3","#FBEAF0","#4A1F2C","#9A5C6F","#D6527C","#FFFFFF"]},
+ {id:"lav",name:"Lavender",price:20,v:["#F1ECFF","#FFFFFF","#D4C7FA","#EEE9FB","#2A1F52","#6F62A3","#7B5CE0","#FFFFFF"]},
+ {id:"sunset",name:"Sunset",price:25,v:["#FFF1E6","#FFFFFF","#FFD2AE","#FCEFE3","#4A2210","#9A6A4C","#E2692A","#FFFFFF"]},
+ {id:"lemon",name:"Lemon",price:25,v:["#FFFBE0","#FFFFFF","#F2E58A","#FAF6D5","#3D3407","#8A7D2E","#C9A21A","#1F1A00"]},
+ {id:"peach",name:"Peach",price:25,v:["#FFEDE3","#FFFFFF","#FFC9B0","#FDEBE2","#4A2418","#9A6450","#F0775A","#FFFFFF"]},
+ {id:"slate",name:"Slate",price:30,v:["#E6E9EE","#F8F9FB","#C3C9D3","#E0E4EA","#1F2733","#5E6A7B","#4A5B78","#FFFFFF"]},
+ {id:"ocean",name:"Deep ocean",price:40,v:["#062B3D","#0B3C54","#145774","#0F4A66","#E6F8FF","#8EC5DB","#38C6F4","#04202D"]},
+ {id:"forest",name:"Forest",price:40,v:["#0F2318","#163222","#24523A","#1B3C2A","#E8F7EE","#92BBA2","#5FD28F","#06180E"]},
+ {id:"cyber",name:"Cyber",price:50,v:["#0D0B1E","#17132E","#3B2F73","#1E1840","#F1ECFF","#A79BE0","#00E5C7","#04201C"]}
+];
+var PLANTS=[
+ {k:"tulip",e:"🌷",n:"Tulip"},{k:"sun",e:"🌻",n:"Sunflower"},{k:"cactus",e:"🌵",n:"Cactus"},{k:"clover",e:"🍀",n:"Clover"},
+ {k:"rose",e:"🌹",n:"Rose"},{k:"hibis",e:"🌺",n:"Hibiscus"},{k:"blossom",e:"🌸",n:"Blossom"},{k:"lilac",e:"🪻",n:"Lilac"},
+ {k:"fern",e:"🌿",n:"Fern"},{k:"maple",e:"🍁",n:"Maple"},{k:"shroom",e:"🍄",n:"Mushroom"},{k:"palm",e:"🌴",n:"Palm"},{k:"herb",e:"🪴",n:"Bonsai"}
+];
+function plantInfo(k){ for(var i=0;i<PLANTS.length;i++) if(PLANTS[i].k===k) return PLANTS[i]; return PLANTS[0]; }
+var STAGE_NAMES=["Seed","Sprout","Seedling","Budding","Fully grown"];
+var STAGE_EMOJI=["🌱","🌱","🌿",null,null];
+var STAGE_SIZE=[24,34,40,38,50];
+function plantEmoji(p){ if(p.dead) return "🥀"; return STAGE_EMOJI[p.stage]||plantInfo(p.kind).e; }
+var WILT_MS=48*3600*1000;
+
+/* ================= PROFILE STATE ================= */
+var P={ name:"Guest", id:"guest", provider:"Guest", acctReady:false, drops:0, seeds:[], pots:[], potCount:4,
+  owned:{ice:["clear","frost","arctic"],acc:["none"],face:["smile","sleepy","dot"],theme:["ice","snow","midnight"]},
+  look:{ice:"clear",acc:"none",face:"smile",theme:"ice"},
+  stats:{streak:0,focusSec:0,wins:0,sessions:0}, friends:[] };
+var lastReward=null;
+
+/* ================= CUBE DRAWING ================= */
+var BOTTOM=246, CX=150, MAXW=136, MAXH=136;
+function geom(p){
+  p=clamp(p,0,1);
+  var w=lerp(MAXW,MAXW*1.45,p), h=lerp(MAXH,MAXH*.07,p), rx=lerp(30,Math.min(w,h)/2,p);
+  return {x:CX-w/2,y:BOTTOM-h,w:w,h:h,rx:rx,s:.35+.65*clamp(h/MAXH,0,1)};
+}
+function faceMarkup(faceId,mood){
+  var f=byId(FACES,faceId), eyes=f.eyes, mouth=f.mouth, sweat="";
+  if(mood==="worried"){ eyes=dotEyes(7.5); mouth=stroke("M-12,20 Q-4,12 0,18 Q4,24 12,16"); sweat=1; }
+  else if(mood==="panic"){ eyes=dotEyes(9); mouth=stroke("M-10,14 Q0,34 10,14 Q0,10 -10,14Z",4,"#0E2A3D"); sweat=1; }
+  else if(mood==="ouch"){ eyes=dotEyes(10,false); mouth=stroke("M-9,14 Q0,36 9,14 Q0,8 -9,14Z",4,"#0E2A3D"); sweat=1; }
+  return f.extra+eyes+mouth+(sweat?'<path d="M44,-30 Q52,-16 44,-12 Q36,-16 44,-30Z" fill="#fff" stroke="#2B6E9E" stroke-width="2"/>':"");
+}
+function cubeInner(p,mood,look){
+  var g=geom(p), I=byId(ICE,look.ice), A=byId(ACC,look.acc), s="";
+  s+='<ellipse cx="150" cy="'+(BOTTOM+8)+'" rx="'+(36+p*105)+'" ry="'+(5+p*20)+'" fill="'+I.mid+'" opacity="'+(.14+p*.55).toFixed(2)+'"/>';
+  s+='<rect x="'+g.x+'" y="'+g.y+'" width="'+g.w+'" height="'+g.h+'" rx="'+g.rx+'" fill="'+I.mid+'" fill-opacity="'+lerp(.92,.5,p).toFixed(2)+'" stroke="'+I.deep+'" stroke-width="3"/>';
+  var hx=g.x+g.w*.14, hy=g.y+g.h*.12, hw=g.w*.22, hh=g.h*.62;
+  s+='<polygon points="'+[[hx,hy+hh],[hx+hw*.5,hy],[hx+hw,hy],[hx+hw*.5,hy+hh]].map(function(q){ return q[0].toFixed(1)+","+q[1].toFixed(1); }).join(" ")+'" fill="'+I.light+'" opacity="'+(.55*(1-p*.7)).toFixed(2)+'"/>';
+  if(g.h>26 && A.top) s+='<g transform="translate(150 '+g.y.toFixed(1)+') scale('+g.s.toFixed(2)+')">'+A.top+'</g>';
+  if(g.h>34) s+='<g transform="translate(150 '+(g.y+g.h*.52).toFixed(1)+') scale('+g.s.toFixed(2)+')">'+faceMarkup(look.face,mood)+A.face+'</g>';
+  return s;
+}
+function moodFor(p){ return p<.4?"calm":p<.72?"worried":"panic"; }
+function staticCube(p,look,mood){ return cubeInner(p,mood||moodFor(p),look); }
+
+/* ================= UI HELPERS ================= */
+var toastTimer=null;
+function toast(msg){ var t=$("toast"); t.textContent=msg; t.className="toast show"; clearTimeout(toastTimer); toastTimer=setTimeout(function(){ t.className="toast"; },3600); }
+function confetti(){
+  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var colors=["#8FD6F2","#FFFFFF","#2B6E9E","#1C7FAE","#BFE3F5","#FFD84D"];
+  for(var i=0;i<34;i++){ var el=document.createElement("div"); el.className="confetti-piece";
+    el.style.left=(Math.random()*100)+"vw"; el.style.background=colors[i%colors.length];
+    el.style.borderRadius=Math.random()>.5?"50%":"3px"; el.style.animationDuration=(2+Math.random()*1.6)+"s";
+    document.body.appendChild(el); (function(e){ setTimeout(function(){ e.remove(); },4000); })(el); }
+}
+function openModal(id){ $(id).classList.add("show"); }
+function closeModal(id){ $(id).classList.remove("show"); }
+document.querySelectorAll("[data-close]").forEach(function(b){ b.addEventListener("click",function(){ b.closest(".overlay").classList.remove("show"); }); });
+["wardrobeModal","gardenModal","friendsModal","proOverlay"].forEach(function(id){ $(id).addEventListener("click",function(e){ if(e.target===$(id)) closeModal(id); }); });
+
+var curView="home";
+function show(view){
+  curView=view;
+  var map={home:"homeView",study:"sessionView",results:"resultsView"};
+  ["homeView","sessionView","resultsView"].forEach(function(id){
+    var el=$(id), on=(id===map[view]);
+    if(id==="homeView") el.style.display=on?"":"none"; else el.classList.toggle("active",on);
+    el.classList.remove("view-in"); if(on){ void el.offsetWidth; el.classList.add("view-in"); }
+  });
+  if(view!=="study") document.title="MELT";
+  window.scrollTo(0,0);
+}
+
+/* cursor: ice cube that turns into a water drop on clickable things */
+(function(){
+  var cube="<svg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'><rect x='5' y='5' width='20' height='20' rx='6' fill='#8FD6F2' stroke='#2B6E9E' stroke-width='2.500'/><path d='M9 10l3-3h4l-3 3v6l-4 3z' fill='#fff' opacity='.75'/></svg>";
+  var drop="<svg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'><path d='M15 3 C15 3 6 14 6 19.500 a9 9 0 0 0 18 0 C24 14 15 3 15 3z' fill='#6FCBEF' stroke='#1C7FAE' stroke-width='2.500'/><path d='M11 19 a4 4 0 0 0 3 3.500' stroke='#fff' stroke-width='2' fill='none' stroke-linecap='round'/></svg>";
+  var r=document.documentElement.style;
+  r.setProperty("--cur","url(\"data:image/svg+xml,"+encodeURIComponent(cube)+"\") 8 8, auto");
+  r.setProperty("--cur-hand","url(\"data:image/svg+xml,"+encodeURIComponent(drop)+"\") 15 6, pointer");
+})();
+
+/* ================= ESTIMATE ================= */
+var PATTERNS=[
+ {re:/(\d+)\s*(?:pages?|pgs?)\b/gi,per:2},{re:/(\d+)\s*(?:problems?|exercises?)\b/gi,per:4},
+ {re:/(\d+)\s*(?:questions?)\b/gi,per:3},{re:/(\d+)\s*(?:slides?)\b/gi,per:3},
+ {re:/(\d+)\s*(?:chapters?)\b/gi,per:20},{re:/(\d+)\s*(?:paragraphs?)\b/gi,per:6},{re:/(\d+)\s*(?:words?)\b/gi,per:.08}
+];
+function heuristic(text){
+  var m10=10;
+  PATTERNS.forEach(function(p){ var m; p.re.lastIndex=0; while((m=p.re.exec(text))){ var n=parseInt(m[1],10); if(!isNaN(n)) m10+=n*p.per; } });
+  if(m10===10) m10+=Math.min(60,Math.round(text.length/40));
+  if(/research|look up|sources|cite/i.test(text)) m10+=30;
+  return clamp(Math.round(m10/5)*5,10,240);
+}
+async function estimate(title,desc){
+  if(sampleCap){
+    try{
+      var prompt="You estimate how long a student needs to complete an assignment, for a study timer app.\nAssignment name: "+title+
+        "\nAssignment text or description:\n"+(desc?desc.slice(0,6000):"(none given, judge from the name only)")+
+        "\n\nEstimate realistic focused working minutes for an average student (whole number between 5 and 240). Reply with ONLY a JSON object: {\"minutes\": number, \"reason\": \"one short friendly sentence, max 120 chars\"}";
+      var r=await sampleCap.json(prompt,{modelTier:"quick"});
+      var mins=Math.round(Number(r&&r.minutes));
+      if(mins>0) return {secs:clamp(mins,5,240)*60,reason:String(r.reason||"").slice(0,160),source:"We estimate"};
+    }catch(e){}
+  }
+  return {secs:heuristic(desc||title)*60,reason:"Worked out from the length and details of what you pasted.",source:"We estimate"};
+}
+
+/* ================= READY SCREEN ================= */
+var ready=null, session=null;
+var AWAY_SPEED=4;
+function renderLive(p,mood){
+  $("cubeLive").innerHTML=cubeInner(p,mood,P.look);
+  var g=geom(p), on=p>.06&&p<.98;
+  ["drip1","drip2","drip3"].forEach(function(id){ var d=$(id); d.classList.toggle("on",on); d.setAttribute("cy",g.y+g.h+6); });
+}
+function goReady(title,secs,reason,source){
+  ready={title:title};
+  session=null;
+  $("sessionTitle").textContent=title;
+  $("kicker").textContent="Ready";
+  $("estSource").textContent=source;
+  $("estReason").textContent=reason||"";
+  $("eMin").value=Math.floor(secs/60); $("eSec").value=secs%60;
+  $("readyBox").style.display=""; $("timerText").style.display="none"; $("progressWrap").style.display="none";
+  $("readyActions").style.display=""; $("activeActions").style.display="none";
+  $("startBtn").disabled=false; $("backBtn").disabled=false;
+  $("awayNote").textContent=""; $("countdown").classList.remove("show"); $("stage").classList.remove("fast");
+  renderLive(0,"calm"); renderPartner();
+  show("study");
+}
+$("generateBtn").addEventListener("click",async function(){
+  var title=$("fTitle").value.trim(), desc=$("fDesc").value.trim();
+  if(!title&&!desc){ $("fTitle").focus(); toast("Add a name or paste your assignment first."); return; }
+  var btn=$("generateBtn"); btn.disabled=true; btn.textContent="Working it out...";
+  var est=await estimate(title||"My assignment",desc);
+  btn.disabled=false; btn.textContent="Generate study time";
+  goReady(title||"My assignment",est.secs,est.reason,est.source);
+});
+$("demoBtn").addEventListener("click",function(){
+  goReady($("fTitle").value.trim()||"Demo assignment",20,"A quick demo so you can watch the whole melt.","Demo mode");
+});
+$("backBtn").addEventListener("click",function(){ show("home"); });
+$("startBtn").addEventListener("click",function(){
+  var secs=(parseInt($("eMin").value,10)||0)*60+(parseInt($("eSec").value,10)||0);
+  if(secs<5){ toast("Give the ice at least 5 seconds."); return; }
+  secs=Math.min(secs,240*60);
+  $("startBtn").disabled=true; $("backBtn").disabled=true;
+  var n=3, c=$("countdown"); c.classList.add("show");
+  (function step(){
+    if(n===0){ c.classList.remove("show"); beginSession(secs); return; }
+    c.innerHTML="<span>"+n+"</span>"; n--; setTimeout(step,850);
+  })();
+});
+
+/* ================= SESSION ENGINE ================= */
+function fmtClock(ms){
+  var t=Math.max(0,Math.ceil(ms/1000)), h=Math.floor(t/3600), m=Math.floor((t%3600)/60), s=t%60;
+  var mm=(m<10?"0":"")+m, ss=(s<10?"0":"")+s; return h?h+":"+mm+":"+ss:mm+":"+ss;
+}
+function beginSession(secs){
+  session={title:ready.title,totalMs:secs*1000,remainingMs:secs*1000,lastTick:Date.now(),away:document.hidden,
+    awayStart:document.hidden?Date.now():0,leaves:0,paused:false,handle:null,activeMs:0,lastMin:-1,ouchUntil:0,bc:0};
+  $("kicker").textContent="Now melting";
+  $("readyBox").style.display="none"; $("timerText").style.display=""; $("progressWrap").style.display="";
+  $("readyActions").style.display="none"; $("activeActions").style.display="";
+  $("pauseBtn").textContent="Pause"; $("awayNote").textContent="";
+  renderSession(); session.handle=setInterval(tick,200); broadcast();
+}
+function partnerAway(){ return duo && duo.partner && duo.partner.away; }
+function tick(){
+  if(!session) return;
+  var now=Date.now(), d=now-session.lastTick; session.lastTick=now;
+  if(session.paused) return;
+  session.activeMs+=d;
+  var speed=session.away?AWAY_SPEED:(partnerAway()?1.5:1);
+  session.remainingMs-=d*speed;
+  if(session.remainingMs<=0){ session.remainingMs=0; endSession(false); return; }
+  renderSession();
+  if(++session.bc%5===0) broadcast();
+}
+function renderSession(){
+  if(!session) return;
+  var p=1-session.remainingMs/session.totalMs;
+  var mood=Date.now()<session.ouchUntil?"ouch":moodFor(p);
+  renderLive(p,mood);
+  var clock=fmtClock(session.remainingMs), t=$("timerText");
+  t.textContent=clock; t.classList.toggle("away",session.away&&!session.paused);
+  $("stage").classList.toggle("fast",session.away&&!session.paused);
+  var pct=Math.round(p*100); $("barFill").style.width=pct+"%"; $("barWrap").setAttribute("aria-valuenow",pct);
+  $("progressLabel").textContent=pct+"% melted"+(partnerAway()?" · your partner left the tab, melting faster":"");
+  document.title=clock+" · MELT";
+  var m=Math.ceil(session.remainingMs/60000);
+  if(m!==session.lastMin){ session.lastMin=m; $("srTimer").textContent=m+(m===1?" minute":" minutes")+" remaining."; }
+}
+document.addEventListener("visibilitychange",function(){
+  if(!session) return;
+  tick();
+  if(document.hidden){ session.away=true; session.awayStart=Date.now(); }
+  else {
+    var awayFor=Date.now()-session.awayStart; session.away=false;
+    if(!session.paused&&awayFor>1500){
+      session.leaves+=1;
+      var extra=Math.round(awayFor*(AWAY_SPEED-1)/1000);
+      session.ouchUntil=Date.now()+2600;
+      var st=$("stage"); st.classList.add("shake"); setTimeout(function(){ st.classList.remove("shake"); },560);
+      toast("You left the tab. The ice melted "+extra+" extra seconds.");
+      $("awayNote").textContent="Distracted "+session.leaves+(session.leaves===1?" time":" times")+". Stay on the tab!";
+    }
+    session.lastTick=Date.now();
+  }
+  renderSession(); broadcast();
+});
+$("pauseBtn").addEventListener("click",function(){
+  if(!session) return; tick(); session.paused=true; $("stage").classList.remove("fast"); openModal("pauseOverlay");
+});
+$("resumeBtn").addEventListener("click",function(){ if(!session) return; session.paused=false; session.lastTick=Date.now(); closeModal("pauseOverlay"); });
+$("quitBtn").addEventListener("click",function(){ closeModal("pauseOverlay"); if(session) endSession(false,true); });
+$("finishBtn").addEventListener("click",function(){ if(session){ tick(); if(session) endSession(true); } });
+
+/* ================= RESULTS + REWARDS ================= */
+var WIN=["Ice saved! Your future self says thank you.","Cool, calm and collected. That was ice-cold focus.","You finished before the puddle. Legendary.","Not a drop wasted. Go grab a snack."];
+var CLOSE=["Close call! The ice was sweating, and so were you.","Phew. That was a little too dramatic. Nice finish."];
+var LOSE=["Splash. The ice is a puddle, but the work is still there. Try again!","It melted... but every minute you focused counts. Go again!","The ice did not survive. Shorter session next time?"];
+function grownCount(){ return P.pots.filter(function(p){ return p&&p.stage>=4; }).length; }
+
+function endSession(won,quit){
+  if(!session) return;
+  var s=session; clearInterval(s.handle); session=null;
+  closeModal("pauseOverlay"); $("stage").classList.remove("fast");
+  var leftFrac=clamp(s.remainingMs/s.totalMs,0,1), estMin=s.totalMs/60000;
+  var bonus=Math.min(.5,grownCount()*.05), drops=0, seed=null;
+  if(won){
+    drops=Math.max(3,Math.round(Math.max(3,estMin)*Math.max(.5,1-.1*s.leaves)*(1+bonus)));
+    seed=pick(PLANTS).k; P.seeds.push(seed);
+  } else drops=Math.round(s.activeMs/60000*.3);
+  P.drops+=drops;
+  P.stats.focusSec+=s.activeMs/1000; P.stats.sessions+=1;
+  if(won){ P.stats.wins+=1; P.stats.streak+=1; } else P.stats.streak=0;
+  saveProfile(); renderStats(); broadcast(true);
+
+  var msg=won?(leftFrac<.15?pick(CLOSE):pick(WIN)):(quit?"You gave up this round. Come back when you're ready, the ice will wait.":pick(LOSE));
+  $("resBadge").textContent=won?"Ice saved":(quit?"Session ended":"Ice melted");
+  $("resBadge").className="badge "+(won?"won":"lost");
+  $("resTask").textContent=s.title;
+  $("resTitle").textContent=won?"You beat the melt!":(quit?"Session ended":"Too late, it melted!");
+  $("resMsg").textContent=msg;
+  $("resTotal").textContent=fmtClock(s.activeMs);
+  $("resLeft").textContent=Math.round(leftFrac*100)+"%";
+  $("resAway").textContent=s.leaves;
+  $("resIce").innerHTML=won?staticCube(1-leftFrac,P.look,"calm"):staticCube(1,P.look,"panic");
+  var rb=$("rewardBox");
+  if(drops>0||seed){
+    rb.classList.remove("show"); void rb.offsetWidth; rb.classList.add("show");
+    $("resDrops").textContent="+"+drops+" water drops";
+    $("resDropsNote").textContent=won?(bonus>0?"Includes your garden bonus of +"+Math.round(bonus*100)+"%.":"Your ice melted into something useful."):"You still get a few drops for trying.";
+    if(seed){ var pi=plantInfo(seed); $("seedEm").textContent="🌱"; $("seedTxt").textContent="You found a "+pi.n.toLowerCase()+" seed!"; $("seedLine").style.display=""; $("plantBtn").style.display=""; }
+    else { $("seedLine").style.display="none"; $("plantBtn").style.display="none"; }
+  } else rb.classList.remove("show");
+  show("results");
+  if(won) confetti();
+}
+$("plantBtn").addEventListener("click",function(){ openGarden(); });
+$("newBtn").addEventListener("click",function(){
+  $("fTitle").value=""; $("fDesc").value=""; show("home");
+});
+$("brand").addEventListener("click",function(){ if(!session) show("home"); });
+
+var dz=$("dropZone");
+["dragenter","dragover"].forEach(function(ev){ dz.addEventListener(ev,function(e){ e.preventDefault(); dz.classList.add("drag-over"); }); });
+["dragleave","drop"].forEach(function(ev){ dz.addEventListener(ev,function(e){ e.preventDefault(); dz.classList.remove("drag-over"); }); });
+dz.addEventListener("drop",function(e){
+  var dt=e.dataTransfer; if(!dt) return;
+  if(dt.files&&dt.files.length){ var f=dt.files[0];
+    if(f.type.indexOf("text")===0||/\.(txt|md)$/i.test(f.name)){ var rd=new FileReader();
+      rd.onload=function(){ var el=$("fDesc"); el.value=el.value?el.value+"\n"+rd.result:String(rd.result); }; rd.readAsText(f); return; } }
+  var t=dt.getData("text/plain"); if(t){ var el=$("fDesc"); el.value=el.value?el.value+"\n"+t:t; }
+});
+
+/* ================= PROFILE + SAVING ================= */
+var LS_ACCT="melt-acct", LS_P="melt-p-";
+var duo=null, lobby=null, socialDone=false, onlineIds={}, pendingInvite=null;
+function defaults(){ return {drops:0,seeds:[],pots:[],potCount:4,
+  owned:{ice:["clear","frost","arctic"],acc:["none"],face:["smile","sleepy","dot"],theme:["ice","snow","midnight"]},
+  look:{ice:"clear",acc:"none",face:"smile",theme:"ice"},stats:{streak:0,focusSec:0,wins:0,sessions:0},friends:[],holiday:null,pro:false,updatedAt:0}; }
+function resetData(){ var d=defaults(); Object.keys(d).forEach(function(k){ P[k]=d[k]; }); }
+function profileData(){ return {pro:!!P.pro,name:P.name,drops:P.drops,seeds:P.seeds,pots:P.pots,potCount:P.potCount,owned:P.owned,look:P.look,stats:P.stats,friends:P.friends,holiday:P.holiday,updatedAt:P.updatedAt}; }
+function applyData(d){
+  if(!d) return; var def=defaults();
+  ["drops","potCount","updatedAt"].forEach(function(k){ if(typeof d[k]==="number") P[k]=d[k]; });
+  if(Array.isArray(d.seeds)) P.seeds=d.seeds; if(Array.isArray(d.pots)) P.pots=d.pots;
+  if(Array.isArray(d.friends)) P.friends=d.friends;
+  P.holiday=(typeof d.holiday==="number")?d.holiday:null;
+  P.pro=!!d.pro;
+  if(d.stats) P.stats=Object.assign(def.stats,d.stats);
+  if(d.look) P.look=Object.assign(def.look,d.look);
+  if(d.owned){ Object.keys(def.owned).forEach(function(k){ var u=def.owned[k].slice(); (d.owned[k]||[]).forEach(function(x){ if(u.indexOf(x)<0) u.push(x); }); P.owned[k]=u; }); }
+  while(P.pots.length<P.potCount) P.pots.push(null);
+}
+var saveT=null;
+function saveProfile(){ P.updatedAt=Date.now(); clearTimeout(saveT); saveT=setTimeout(doSave,700); }
+async function doSave(){
+  var d=profileData();
+  try{ localStorage.setItem(LS_P+P.id,JSON.stringify(d)); }catch(e){}
+  if(dbCap&&P.id!=="guest"){ try{ await dbCap.doc("melt/p_"+P.id).set(d); }catch(e){} }
+}
+function loadLocal(){ try{ var r=localStorage.getItem(LS_P+P.id); if(r) applyData(JSON.parse(r)); }catch(e){} while(P.pots.length<P.potCount) P.pots.push(null); }
+async function pullRemote(){
+  if(!dbCap||P.id==="guest") return;
+  try{ var snap=await dbCap.doc("melt/p_"+P.id).get();
+    if(snap.exists){ var d=snap.data(); if((d.updatedAt||0)>(P.updatedAt||0)){ var nm=P.name; applyData(d); P.name=nm; } } }catch(e){}
+}
+async function hashEmail(e){
+  e=e.trim().toLowerCase();
+  try{ var b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("melt:"+e));
+    return Array.from(new Uint8Array(b)).map(function(x){ return x.toString(16).padStart(2,"0"); }).join("").slice(0,20);
+  }catch(x){ var h=5381; for(var i=0;i<e.length;i++) h=((h<<5)+h+e.charCodeAt(i))|0; return "h"+(h>>>0).toString(16)+e.length; }
+}
+
+/* ================= LOOK + STATS ================= */
+var CATS={ice:ICE,acc:ACC,face:FACES,theme:THEMES};
+function applyLook(){
+  var r=document.documentElement.style, th=byId(THEMES,P.look.theme);
+  var names=["--bg","--panel","--panel-border","--text","--text-dim","--accent","--accent-ink","--gray","--hairline"];
+  if(!th.v){ names.forEach(function(n){ r.removeProperty(n); }); r.removeProperty("--bgimg"); }
+  else { r.setProperty("--bgimg","none"); var v=th.v; r.setProperty("--bg",v[0]); r.setProperty("--panel",v[1]); r.setProperty("--panel-border",v[2]); r.setProperty("--hairline",v[2]);
+    r.setProperty("--gray",v[3]); r.setProperty("--text",v[4]); r.setProperty("--text-dim",v[5]); r.setProperty("--accent",v[6]); r.setProperty("--accent-ink",v[7]); }
+  r.setProperty("--cube-mid",byId(ICE,P.look.ice).mid);
+  $("homeCube").innerHTML=staticCube(0,P.look,"calm");
+  if(session) renderSession(); else if(ready&&curView==="study") renderLive(0,"calm");
+}
+function fmtFocus(sec){ var m=Math.round(sec/60); if(m<60) return m+"m"; return Math.floor(m/60)+"h"+(m%60?" "+(m%60)+"m":""); }
+function renderStats(){
+  $("statDrops").textContent=P.drops; $("statStreak").textContent=P.stats.streak; $("statFocus").textContent=fmtFocus(P.stats.focusSec);
+  $("acctBtn").textContent=(P.acctReady&&P.id!=="guest")?P.name:"Join";
+}
+
+/* ================= WARDROBE ================= */
+var wdTab="ice";
+var TAB_NAMES={ice:"Ice",acc:"Accessories",face:"Faces",theme:"Page colors"};
+function openWardrobe(){ renderWardrobe(); openModal("wardrobeModal"); }
+function renderWardrobe(){
+  $("wdDrops").textContent="💧 "+P.drops+" drops";
+  $("wdTabs").innerHTML=Object.keys(TAB_NAMES).map(function(k){ return '<button class="tab'+(k===wdTab?" on":"")+'" data-tab="'+k+'">'+TAB_NAMES[k]+' ('+CATS[k].length+')</button>'; }).join("");
+  $("wdItems").innerHTML=CATS[wdTab].map(function(it){
+    var owned=P.owned[wdTab].indexOf(it.id)>=0, sel=P.look[wdTab]===it.id, prev;
+    if(wdTab==="theme"){
+      var v=it.v, bg=v?v[0]:"#EAF6FF", pn=v?v[1]:"#FFFFFF", ac=v?v[6]:"#1C7FAE", tx=v?v[4]:"#0E2A3D";
+      prev='<div class="swatch" style="background:'+bg+'"><i style="background:'+pn+'"></i><i style="background:'+ac+'"></i><i style="background:'+tx+'"></i></div>';
+    } else {
+      var lk=Object.assign({},P.look); lk[wdTab]=it.id;
+      prev='<svg viewBox="40 40 220 220">'+staticCube(0,lk,"calm")+'</svg>';
+    }
+    return '<button class="item'+(sel?" sel":"")+'" data-id="'+it.id+'">'+prev+'<div class="nm">'+esc(it.name)+'</div><div class="pr">'+(sel?"Equipped":owned?"Owned":it.price+" 💧")+'</div></button>';
+  }).join("");
+}
+$("wdTabs").addEventListener("click",function(e){ var b=e.target.closest("[data-tab]"); if(b){ wdTab=b.getAttribute("data-tab"); renderWardrobe(); } });
+$("wdItems").addEventListener("click",function(e){
+  var b=e.target.closest("[data-id]"); if(!b) return;
+  var it=byId(CATS[wdTab],b.getAttribute("data-id")), owned=P.owned[wdTab].indexOf(it.id)>=0;
+  if(!owned){
+    if(P.drops<it.price){ toast("You need "+(it.price-P.drops)+" more drops. Finish a session to earn them."); return; }
+    P.drops-=it.price; P.owned[wdTab].push(it.id); toast("Unlocked "+it.name+"!");
+  }
+  P.look[wdTab]=it.id; saveProfile(); applyLook(); renderStats(); renderWardrobe(); broadcast();
+});
+$("wardrobeBtn").addEventListener("click",openWardrobe);
+
+/* ================= GARDEN ================= */
+function checkWither(quiet){
+  var n=0, now=Date.now();
+  if(P.holiday) return 0;
+  P.pots.forEach(function(p){
+    if(!p||p.dead||p.stage>=4) return;
+    if(!p.watered){ p.watered=now; return; }
+    if(now-p.watered>WILT_MS){ p.dead=true; n++; }
+  });
+  if(n){ saveProfile(); if(!quiet) toast(n===1?"A plant withered because it wasn't watered for 2 days.":n+" plants withered because they weren't watered for 2 days."); }
+  return n;
+}
+setInterval(function(){ if(P.acctReady&&checkWither()&&$("gardenModal").classList.contains("show")) renderGarden(); },60000);
+var giftFrom=-1;
+function openGarden(){ giftFrom=-1; checkWither(); renderGarden(); openModal("gardenModal"); }
+function renderGarden(){
+  $("gdDrops").textContent="💧 "+P.drops+" drops";
+  $("holidayBtn").textContent=P.holiday?"End holiday mode":"Start holiday mode";
+  $("holidayTxt").textContent=P.holiday?"On holiday since "+new Date(P.holiday).toLocaleDateString()+". Your plants are safe and won't wither.":"Going away? Pause the 2-day timer so nothing withers.";
+  $("seedChips").innerHTML=P.seeds.length?P.seeds.map(function(k){ return '<span class="chip">🌱 '+esc(plantInfo(k).n)+'</span>'; }).join(""):'<span class="fine" style="margin:0">No seeds yet. Beat the melt to find one.</span>';
+  var h="";
+  for(var i=0;i<P.potCount;i++){
+    var p=P.pots[i];
+    if(!p) h+='<div class="pot"><div class="stagebox"></div><div class="potbase"></div><div class="pn">Empty pot</div><div class="ps">Ready for a seed</div><button class="btn small" data-a="plant" data-i="'+i+'">Plant a seed</button></div>';
+    else {
+      var info=plantInfo(p.kind), grown=p.stage>=4&&!p.dead, left=WILT_MS-((P.holiday||Date.now())-(p.watered||Date.now())), hrs=Math.max(1,Math.ceil(left/3600000));
+      var stTxt=p.dead?"Withered":STAGE_NAMES[p.stage]+(grown||P.holiday?"":(left<24*3600000?" · wilts in "+hrs+"h":""));
+      h+='<div class="pot"><div class="stagebox"><span style="font-size:'+(p.dead?40:STAGE_SIZE[p.stage])+'px">'+plantEmoji(p)+(grown?"✨":"")+'</span></div><div class="potbase"></div><div class="pn">'+esc(info.n)+'</div><div class="ps"'+((p.dead||left<12*3600000&&!grown&&!P.holiday)?' style="color:var(--danger)"':'')+'>'+stTxt+'</div>'+
+        (p.dead?'<button class="btn small ghost" data-a="clear" data-i="'+i+'">Clear pot</button>':grown?'<button class="btn small ghost" data-a="gift" data-i="'+i+'">Gift</button>':'<button class="btn small" data-a="water" data-i="'+i+'">Water · 5 💧</button>')+'</div>';
+    }
+  }
+  if(P.potCount<12) h+='<div class="pot"><div class="stagebox" style="font-size:34px">＋</div><div class="potbase" style="opacity:.4"></div><div class="pn">New pot</div><div class="ps">More room to grow</div><button class="btn small ghost" data-a="buy">30 💧</button></div>';
+  $("potGrid").innerHTML=h;
+  var gp=$("giftPick");
+  if(giftFrom>=0){
+    gp.style.display="";
+    $("giftList").innerHTML=P.friends.length?P.friends.map(function(f){ return '<button class="chip" data-gift="'+esc(f.id)+'" style="margin:0 6px 6px 0">'+esc(f.name||"Friend")+'</button>'; }).join(""):'<p class="fine">Add friends first (Friends button at the top).</p>';
+  } else gp.style.display="none";
+}
+$("potGrid").addEventListener("click",function(e){
+  var b=e.target.closest("[data-a]"); if(!b) return;
+  var a=b.getAttribute("data-a"), i=parseInt(b.getAttribute("data-i"),10);
+  if(a==="plant"){
+    if(!P.seeds.length){ toast("No seeds yet. Beat the melt to earn one!"); return; }
+    P.pots[i]={kind:P.seeds.shift(),stage:0,watered:Date.now()}; toast("Planted! Water it within 2 days or it will wither.");
+  } else if(a==="water"){
+    if(P.drops<5){ toast("You need 5 drops to water. Finish a session first."); return; }
+    P.drops-=5; P.pots[i].stage=Math.min(4,P.pots[i].stage+1); P.pots[i].watered=Date.now();
+    toast(P.pots[i].stage>=4?"Fully grown! +5% drops on every session.":"Splash! It grew a little.");
+  } else if(a==="buy"){
+    if(P.drops<30){ toast("A new pot costs 30 drops."); return; }
+    P.drops-=30; P.potCount+=1; P.pots.push(null);
+  } else if(a==="clear"){ P.pots[i]=null; toast("Pot cleared. Ready for a new seed."); }
+  else if(a==="gift"){ giftFrom=i; }
+  saveProfile(); renderStats(); renderGarden();
+});
+$("giftList").addEventListener("click",async function(e){
+  var b=e.target.closest("[data-gift]"); if(!b||giftFrom<0) return;
+  var fid=b.getAttribute("data-gift"), p=P.pots[giftFrom];
+  if(!dbCap){ toast("Gifting needs the shared link, so friends can receive it."); return; }
+  try{
+    var path="melt/gift_"+fid+"_"+P.id, snap=await dbCap.doc(path).get();
+    if(snap.exists&&!snap.data().claimed){ toast("They haven't opened your last gift yet."); return; }
+    await dbCap.doc(path).set({kind:p.kind,fromName:P.name,claimed:false,at:Date.now()});
+    P.pots[giftFrom]=null; giftFrom=-1; saveProfile(); renderGarden(); toast("Gift sent! They'll see it in Friends.");
+  }catch(err){ toast("Couldn't send the gift right now."); }
+});
+$("holidayBtn").addEventListener("click",function(){
+  var now=Date.now();
+  if(P.holiday){ var gap=now-P.holiday; P.pots.forEach(function(p){ if(p&&!p.dead&&p.stage<4&&p.watered) p.watered+=gap; }); P.holiday=null; toast("Welcome back! Your plants' timers picked up where they left off."); }
+  else { checkWither(true); P.holiday=now; toast("Holiday mode on. Your plants are safe."); }
+  saveProfile(); renderGarden();
+});
+$("gardenBtn").addEventListener("click",openGarden);
+
+/* ================= ACCOUNT ================= */
+var provider="Email";
+function showJoin(){ $("joinStep1").style.display=""; $("joinStep2").style.display="none"; $("joinErr").textContent=""; openModal("joinOverlay"); }
+document.querySelectorAll(".authbtn").forEach(function(b){ b.addEventListener("click",function(){
+  provider=b.getAttribute("data-prov");
+  $("joinTitle").textContent="Continue with "+provider.toLowerCase().replace(/^./,function(c){ return c.toUpperCase(); });
+  $("jEmail").placeholder=provider==="Apple"?"you@icloud.com":"you@gmail.com";
+  $("joinStep1").style.display="none"; $("joinStep2").style.display=""; setTimeout(function(){ $("jEmail").focus(); },200);
+}); });
+$("joinBack").addEventListener("click",function(){ $("joinStep1").style.display=""; $("joinStep2").style.display="none"; });
+async function signIn(id,name,prov){
+  var acct={id:id,name:name,provider:prov};
+  try{ localStorage.setItem(LS_ACCT,JSON.stringify(acct)); }catch(e){}
+  P.id=id; P.name=name; P.provider=prov; resetData(); loadLocal(); P.acctReady=true;
+  await pullRemote(); P.name=name;
+  applyLook(); renderStats(); saveProfile(); closeModal("joinOverlay"); connectSocial();
+}
+$("joinGo").addEventListener("click",async function(){
+  var em=$("jEmail").value.trim();
+  if(!/^\S+@\S+\.\S+$/.test(em)){ $("joinErr").textContent="Enter an email like you@gmail.com"; return; }
+  var nm=$("jName").value.trim()||em.split("@")[0].slice(0,24);
+  $("joinGo").disabled=true; var id=await hashEmail(em); await signIn(id,nm,provider); $("joinGo").disabled=false;
+  toast("Welcome to MELT, "+nm+"!");
+});
+$("jEmail").addEventListener("keydown",function(e){ if(e.key==="Enter") $("joinGo").click(); });
+$("jName").addEventListener("keydown",function(e){ if(e.key==="Enter") $("joinGo").click(); });
+$("guestBtn").addEventListener("click",function(){ signIn("guest","Guest","Guest"); });
+$("acctBtn").addEventListener("click",function(){ if(P.id==="guest"||!P.acctReady) showJoin(); else openFriends(); });
+$("signOutBtn").addEventListener("click",function(){
+  try{ localStorage.removeItem(LS_ACCT); }catch(e){}
+  leaveDuo(); closeModal("friendsModal");
+  P.acctReady=false; P.id="guest"; P.name="Guest"; resetData(); applyLook(); renderStats(); showJoin();
+});
+
+/* ================= PRO ================= */
+var FREE_FRIENDS=5;
+function openPro(){ $("proCount").textContent=P.friends.length+" of "+FREE_FRIENDS; openModal("proOverlay"); }
+$("proNo").addEventListener("click",function(){ closeModal("proOverlay"); });
+$("proYes").addEventListener("click",function(){
+  /* Demo upgrade: no payment provider is connected yet. */
+  P.pro=true; saveProfile(); closeModal("proOverlay"); renderFriends(); toast("MELT Pro unlocked (demo). Unlimited friends!");
+});
+
+/* ================= FRIENDS + STUDY TOGETHER ================= */
+function initial(n){ return esc((n||"?").charAt(0).toUpperCase()); }
+function openFriends(){
+  if(P.id==="guest"||!P.acctReady){ toast("Join MELT to add friends."); showJoin(); return; }
+  $("acctLine").textContent="Signed in as "+P.name+" ("+P.provider+")."+(dbCap?"":" Friends need the shared link to work.");
+  renderFriends(); refreshInbox(); renderDuoSec(); openModal("friendsModal");
+}
+$("friendsBtn").addEventListener("click",openFriends);
+function renderFriends(){
+  var box=$("friendList");
+  $("friendCap").textContent=P.pro?"MELT Pro: unlimited friends. They need to have joined MELT and add you back.":"Free plan: "+P.friends.length+" of "+FREE_FRIENDS+" friends used. They need to have joined MELT and add you back.";
+  if(!P.friends.length){ box.innerHTML='<p class="fine" style="margin:0">No friends yet. Add one by email above.</p>'; return; }
+  box.innerHTML=P.friends.map(function(f,i){
+    var on=!!onlineIds[f.id];
+    return '<div class="frow" data-f="'+esc(f.id)+'"><span class="who"><span class="av">'+initial(f.name)+'</span><span><span class="fname">'+esc(f.name||"Friend")+'</span><br><span class="ps" style="font-size:12px;color:var(--text-dim)"><span class="dot'+(on?" on":"")+'"></span> '+(on?"Online":"Offline")+'</span></span></span>'+
+      '<span class="row"><button class="btn small" data-study="'+esc(f.id)+'"'+(on&&roomCap?"":" disabled")+'>Study together</button><button class="btn small ghost" data-rm="'+esc(f.id)+'">Remove</button></span>'+
+      '<div class="mini-garden" data-g="'+esc(f.id)+'"></div></div>';
+  }).join("");
+  if(dbCap) P.friends.forEach(function(f){
+    dbCap.doc("melt/p_"+f.id).get().then(function(snap){
+      if(!snap.exists) return; var d=snap.data();
+      if(d.name&&d.name!==f.name){ f.name=d.name; saveProfile(); }
+      var row=box.querySelector('[data-f="'+f.id+'"]'); if(!row) return;
+      row.querySelector(".fname").textContent=d.name||"Friend"; row.querySelector(".av").textContent=(d.name||"?").charAt(0).toUpperCase();
+      var g=row.querySelector(".mini-garden"), pots=Array.isArray(d.pots)?d.pots:[];
+      g.textContent=pots.filter(Boolean).map(function(p){ return plantEmoji(p); }).join(" ");
+    }).catch(function(){});
+  });
+}
+$("friendList").addEventListener("click",function(e){
+  var s=e.target.closest("[data-study]"), r=e.target.closest("[data-rm]");
+  if(s) startDuo(s.getAttribute("data-study"));
+  if(r){ var id=r.getAttribute("data-rm"); P.friends=P.friends.filter(function(f){ return f.id!==id; }); saveProfile(); renderFriends(); }
+});
+$("addFriendBtn").addEventListener("click",async function(){
+  var em=$("fEmail").value.trim();
+  if(!/^\S+@\S+\.\S+$/.test(em)){ toast("Enter your friend's email."); return; }
+  if(!dbCap){ toast("Friends only work from the shared link."); return; }
+  if(!P.pro && P.friends.length>=FREE_FRIENDS){ openPro(); return; }
+  var id=await hashEmail(em);
+  if(id===P.id){ toast("That's you!"); return; }
+  if(P.friends.some(function(f){ return f.id===id; })){ toast("Already friends."); return; }
+  try{
+    var snap=await dbCap.doc("melt/p_"+id).get();
+    if(!snap.exists){ toast("Nobody has joined MELT with that email yet."); return; }
+    P.friends.push({id:id,name:snap.data().name||"Friend"}); saveProfile(); $("fEmail").value="";
+    renderFriends(); refreshInbox(); toast("Friend added!");
+  }catch(err){ toast("Couldn't look that up right now."); }
+});
+async function refreshInbox(){
+  if(!dbCap||!P.friends.length){ $("inboxSec").style.display="none"; return; }
+  var found=[];
+  for(var i=0;i<P.friends.length;i++){
+    var f=P.friends[i];
+    try{ var snap=await dbCap.doc("melt/gift_"+P.id+"_"+f.id).get();
+      if(snap.exists){ var d=snap.data(); if(!d.claimed) found.push({from:f.id,kind:d.kind,name:d.fromName||f.name}); } }catch(e){}
+  }
+  var sec=$("inboxSec"); sec.style.display=found.length?"":"none";
+  $("inbox").innerHTML=found.map(function(g){ var pi=plantInfo(g.kind);
+    return '<div class="frow"><span class="who"><span style="font-size:30px">'+pi.e+'</span><span>'+esc(g.name)+' sent you a '+esc(pi.n.toLowerCase())+'</span></span><button class="btn small" data-acc="'+esc(g.from)+'" data-kind="'+esc(g.kind)+'">Accept</button></div>'; }).join("");
+}
+$("inbox").addEventListener("click",async function(e){
+  var b=e.target.closest("[data-acc]"); if(!b) return;
+  var free=-1; for(var i=0;i<P.potCount;i++) if(!P.pots[i]){ free=i; break; }
+  if(free<0){ toast("No free pot. Buy one in the Garden first."); return; }
+  var from=b.getAttribute("data-acc"), kind=b.getAttribute("data-kind");
+  try{ await dbCap.doc("melt/gift_"+P.id+"_"+from).set({claimed:true,kind:kind,at:Date.now()}); }catch(err){ toast("Couldn't accept right now."); return; }
+  P.pots[free]={kind:kind,stage:4}; saveProfile(); toast("Added to your garden!"); refreshInbox();
+});
+
+async function connectSocial(){
+  if(!P.acctReady||P.id==="guest") return;
+  if(dbCap){ await pullRemote(); applyLook(); renderStats(); checkWither(); }
+  if(roomCap&&!socialDone){
+    socialDone=true;
+    try{
+      lobby=roomCap; lobby.onPeers(onLobbyPeers); lobby.presence({id:P.id,name:P.name}); lobby.on("invite",onInvite);
+    }catch(e){ lobby=null; }
+  }
+  refreshInbox();
+}
+function afterCaps(){ connectSocial(); }
+function listPeers(a,r){ return Array.isArray(a)?a:(r&&typeof r.peers==="function"?r.peers():[]); }
+function onLobbyPeers(a){
+  onlineIds={}; listPeers(a,lobby).forEach(function(p){ if(!p.isMe&&p.presence&&p.presence.id) onlineIds[p.presence.id]=true; });
+  if($("friendsModal").classList.contains("show")) renderFriends();
+}
+function onInvite(e){
+  var d=(e&&e.data&&e.data.to!==undefined)?e.data:e;
+  if(!d||d.to!==P.id||!d.room) return;
+  pendingInvite=d; $("inviteTxt").textContent=(d.name||"A friend")+" wants to study together"; $("inviteBar").classList.add("show");
+}
+$("inviteYes").addEventListener("click",function(){ $("inviteBar").classList.remove("show"); if(pendingInvite) joinDuo(pendingInvite.room,pendingInvite.from,pendingInvite.name); });
+$("inviteNo").addEventListener("click",function(){ $("inviteBar").classList.remove("show"); pendingInvite=null; });
+async function joinDuo(roomName,pid,pname){
+  if(!roomCap){ toast("Study rooms aren't available here."); return; }
+  leaveDuo();
+  try{
+    var r=await roomCap.join(roomName);
+    duo={r:r,pid:pid,name:pname||"Friend",partner:null};
+    r.onPeers(function(a){
+      var me=listPeers(a,r).filter(function(p){ return !p.isMe&&p.presence&&p.presence.id; })[0];
+      if(duo&&duo.r===r){ duo.partner=me?me.presence:null; renderPartner(); renderDuoSec(); }
+    });
+    broadcast(); renderDuoSec(); toast("Studying with "+duo.name+". Start a session when you're both ready!");
+  }catch(e){ duo=null; toast("Couldn't join the study room."); }
+}
+function startDuo(fid){
+  var f=P.friends.filter(function(x){ return x.id===fid; })[0]; if(!f||!lobby) return;
+  var room="duo-"+[P.id,fid].sort().join("-");
+  try{ lobby.emit("invite",{to:fid,from:P.id,name:P.name,room:room}); }catch(e){}
+  joinDuo(room,fid,f.name); toast("Invite sent to "+(f.name||"your friend")+".");
+}
+function leaveDuo(){ if(duo){ try{ duo.r.leave(); }catch(e){} } duo=null; renderPartner(); renderDuoSec(); }
+$("duoLeave").addEventListener("click",leaveDuo);
+function renderDuoSec(){
+  $("duoSec").style.display=duo?"":"none";
+  if(duo) $("duoTxt").textContent=duo.partner?("You and "+duo.name+" are in the room. Each of you starts your own ice. If one of you leaves the tab, both melt faster."):("Waiting for "+duo.name+" to join...");
+}
+function broadcast(){
+  if(!duo) return;
+  var pr=session?1-session.remainingMs/session.totalMs:0;
+  try{ duo.r.presence({id:P.id,name:P.name,inSession:!!session,progress:pr,away:!!(session&&session.away&&!session.paused),look:P.look}); }catch(e){}
+}
+function renderPartner(){
+  var box=$("partnerBox");
+  if(!duo||!duo.partner){ box.style.display="none"; box.innerHTML=""; return; }
+  var d=duo.partner, pr=typeof d.progress==="number"?d.progress:0, lk=Object.assign({ice:"clear",acc:"none",face:"smile"},d.look||{});
+  box.style.display="";
+  box.innerHTML='<svg viewBox="40 40 220 220">'+staticCube(pr,lk,d.away?"ouch":moodFor(pr))+'</svg><div class="pn">'+esc(d.name||duo.name)+'</div><div class="ps'+(d.away?" bad":"")+'">'+(d.away?"Left the tab!":d.inSession?Math.round(pr*100)+"% melted":"Getting ready")+'</div>';
+  if(session) renderSession();
+}
+
+/* ================= SNOW ================= */
+var snowRun=0;
+function startSnow(){
+  var cv=$("snow");
+  if(!cv||(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)){ if(cv) cv.style.display="none"; return; }
+  var run=++snowRun; cv.style.display="block";
+  var ctx=cv.getContext("2d"), W=0, H=0, flakes=[], DUR=14000, t0=Date.now(), dpr=Math.min(2,window.devicePixelRatio||1);
+  function size(){ W=window.innerWidth; H=window.innerHeight; cv.width=W*dpr; cv.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
+  size();
+  var N=Math.min(150,Math.round(W*H/9000));
+  for(var i=0;i<N;i++) flakes.push({x:Math.random()*W,y:Math.random()*-H,r:7+Math.random()*16,v:200+Math.random()*220,s:Math.random()*Math.PI*2,a:12+Math.random()*28,rot:Math.random()*6.28,rs:(Math.random()-.5)*1.2});
+  function flake(x,y,r,rot){
+    ctx.save(); ctx.translate(x,y); ctx.rotate(rot); ctx.beginPath();
+    for(var k=0;k<6;k++){
+      ctx.save(); ctx.rotate(k*Math.PI/3);
+      ctx.moveTo(0,0); ctx.lineTo(r,0);
+      ctx.moveTo(r*.45,0); ctx.lineTo(r*.7,-r*.28); ctx.moveTo(r*.45,0); ctx.lineTo(r*.7,r*.28);
+      ctx.moveTo(r*.72,0); ctx.lineTo(r*.9,-r*.16); ctx.moveTo(r*.72,0); ctx.lineTo(r*.9,r*.16);
+      ctx.restore();
+    }
+    ctx.lineCap="round"; ctx.strokeStyle="#2B8FD0"; ctx.lineWidth=Math.max(2.5,r*.2); ctx.stroke();
+    ctx.strokeStyle="#FFFFFF"; ctx.lineWidth=Math.max(1.2,r*.09); ctx.stroke();
+    ctx.restore();
+  }
+  var last=Date.now();
+  (function frame(){
+    if(run!==snowRun) return;
+    var now=Date.now(), dt=Math.min(.05,(now-last)/1000); last=now;
+    var age=now-t0, fade=age<DUR-3000?1:Math.max(0,(DUR-age)/3000);
+    ctx.clearRect(0,0,W,H);
+    ctx.globalAlpha=fade; ctx.fillStyle="#FFFFFF"; ctx.strokeStyle="rgba(43,110,158,.45)"; ctx.lineWidth=1;
+    flakes.forEach(function(f){
+      f.y+=f.v*dt; f.s+=dt*1.2; f.rot+=f.rs*dt;
+      var x=f.x+Math.sin(f.s)*f.a;
+      if(f.y>H+30 && age<DUR-3000){ f.y=-30; f.x=Math.random()*W; }
+      flake(x,f.y,f.r,f.rot);
+    });
+    if(age<DUR) requestAnimationFrame(frame); else { cv.style.display="none"; }
+  })();
+}
+startSnow();
+
+/* ================= INIT ================= */
+(function init(){
+  resetData(); applyLook(); renderStats(); show("home");
+  var acct=null; try{ acct=JSON.parse(localStorage.getItem(LS_ACCT)||"null"); }catch(e){}
+  if(acct&&acct.id){
+    P.id=acct.id; P.name=acct.name||"Guest"; P.provider=acct.provider||"Email"; loadLocal(); P.acctReady=true;
+    applyLook(); renderStats(); setTimeout(checkWither,1200);
+  } else setTimeout(showJoin,500);
+})();
+})();
+</script>
+</body>
+</html>
